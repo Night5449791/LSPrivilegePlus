@@ -19,8 +19,9 @@ android {
         applicationId = "com.Night5449791.LSPrivilegePlus"
         minSdk = 31
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1"
+        // Match upstream LSPrivilege 1.2 (git rev-list --count HEAD = 604).
+        versionCode = 604
+        versionName = "1.2"
     }
     buildFeatures {
         compose = true
