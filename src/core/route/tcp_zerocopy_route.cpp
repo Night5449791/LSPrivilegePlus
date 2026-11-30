@@ -262,8 +262,15 @@ namespace lsprivilege::route::tcp_zerocopy {
 
     /* Run the route after prepare has established exclusive resource ownership. */
     route::RouteStatus TcpZerocopyRoute::execute() noexcept {
-        /* waiter->task carries init_task's phys alias, not the image address */
-        uintptr_t waiter_task = lsprivilege::profile::slide_init_task();
+        /* waiter->task must be the blocked thread's runtime task_struct so the
+         * PI walk can follow its pi_blocked_on into the overwritten waiter. */
+        uintptr_t waiter_task = race->waiter_task.load();
+        if (waiter_task == 0) {
+            pr_warning("tcp route: unresolved waiter task; refusing static task write\n");
+            (void) fail(49, 0);
+            status.code = ROUTE_DIRTY_FAILURE;
+            return status;
+        }
         uint32_t arm_seq = profile.tcp_arm_sequence();
         uint32_t post_hold =
                 profile.tcp_post_receive_hold_iterations();

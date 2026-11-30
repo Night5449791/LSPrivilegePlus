@@ -1,0 +1,143 @@
+package com.Night5449791.LSPrivilegePlus.shell
+
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Process
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import com.Night5449791.LSPrivilegePlus.data.ShellPaths
+import rikka.shizuku.Shizuku
+import java.util.concurrent.TimeUnit
+
+class ShellRunner(private val context: Context) {
+
+    private val requestCode = 4901
+
+    fun state(): ShizukuState = runCatching {
+        if (!Shizuku.pingBinder() || Shizuku.getUid() != Process.SHELL_UID) {
+            ShizukuState.NOT_RUNNING
+        } else if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+            ShizukuState.PERMISSION_REQUIRED
+        } else {
+            ShizukuState.READY
+        }
+    }.getOrDefault(ShizukuState.NOT_RUNNING)
+
+    fun requestPermission() {
+        if (Shizuku.pingBinder() &&
+            Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED
+        ) {
+            Shizuku.requestPermission(requestCode)
+        }
+    }
+
+    suspend fun installAsset(assetPath: String, destAbs: String, mode: String = "0755") =
+        withContext(Dispatchers.IO) {
+            val dir = destAbs.substringBeforeLast('/')
+            val script = "mkdir -p '$dir' && cat > '$destAbs' && chmod $mode '$destAbs'"
+            val process = ShizukuProcess.newProcess(arrayOf("sh", "-c", script), null, null)
+            context.assets.open(assetPath).use { input ->
+                process.outputStream.use { output -> input.copyTo(output, 64 * 1024) }
+            }
+            val code = process.waitFor()
+            require(code == 0) { "installAsset($assetPath) exit=$code" }
+        }
+
+    suspend fun installText(text: String, destAbs: String) = withContext(Dispatchers.IO) {
+        val dir = destAbs.substringBeforeLast('/')
+        val script = "mkdir -p '$dir' && cat > '$destAbs'"
+        val process = ShizukuProcess.newProcess(arrayOf("sh", "-c", script), null, null)
+        process.outputStream.use { output ->
+            output.write(text.trim().toByteArray())
+            output.flush()
+        }
+        require(process.waitFor() == 0) { "installText($destAbs) failed" }
+    }
+
+    /** Prepare handoff files for any selected root manager before an exploit runs. */
+    suspend fun stageManager(candidate: RootManagerCandidate) = withContext(Dispatchers.IO) {
+        val daemon = candidate.daemonPath ?: return@withContext
+        installText(candidate.packageName, "/data/local/tmp/su_manager_pkg")
+        installText(daemon, "/data/local/tmp/ksud_path")
+        installText(candidate.provider.id, "/data/local/tmp/root_provider")
+        installText(daemon, "/data/local/tmp/root_daemon")
+    }
+
+    suspend fun run(
+        argv: List<String>,
+        env: Map<String, String> = emptyMap(),
+        workDir: String = ShellPaths.WORK_DIR,
+        timeoutMs: Long? = null,
+        onLog: (String) -> Unit,
+    ): Int = withContext(Dispatchers.IO) {
+        val envp = env.map { (k, v) -> "$k=$v" }.toTypedArray().ifEmpty { null }
+        val process = ShizukuProcess.newProcess(argv.toTypedArray(), envp, workDir)
+        val readers = listOf(process.inputStream, process.errorStream).map { stream ->
+            Thread({
+                stream.bufferedReader(Charsets.UTF_8).useLines { lines ->
+                    lines.forEach { line -> onLog(line) }
+                }
+            }, "poc-hub-log-reader").apply { isDaemon = true; start() }
+        }
+        val finished = if (timeoutMs != null) {
+            process.waitFor(timeoutMs, TimeUnit.MILLISECONDS)
+        } else {
+            process.waitFor()
+            true
+        }
+        if (!finished) {
+            process.destroy()
+            onLog("[hub] timeout after ${timeoutMs}ms; process destroyed")
+        }
+        readers.forEach { it.join(500) }
+        if (!finished) -99 else process.exitValue()
+    }
+
+    suspend fun probe(selectedPackage: String? = null): RootProbe = withContext(Dispatchers.IO) {
+        val installed = sh("pm list packages -3 | sed 's/^package://'")
+            .lineSequence().map { it.trim() }.filter { it.isNotBlank() }.toSet()
+
+        val candidates = mutableListOf<RootManagerCandidate>()
+        for (provider in RootProvider.entries) {
+            for (packageName in provider.packages) {
+                if (packageName !in installed) continue
+                candidates += RootManagerCandidate(provider, packageName, resolveDaemon(provider, packageName))
+            }
+            // A hidden manager can still expose its daemon at a well-known path.
+            if (candidates.none { it.provider == provider }) {
+                val fallback = provider.daemonFallbacks.firstOrNull { executable(it) }
+                if (fallback != null && provider.packages.isNotEmpty()) {
+                    candidates += RootManagerCandidate(provider, provider.packages.first(), fallback)
+                }
+            }
+        }
+
+        val ksuDir = sh("test -e /data/adb/ksu && echo yes || echo no").trim() == "yes"
+        val staged = sh("ls /data/local/tmp/su_manager_pkg /data/local/tmp/ksud_path 2>/dev/null").trim()
+        val selected = selectedPackage?.takeIf { tag -> candidates.any { it.packageName == tag } }
+            ?: candidates.firstOrNull()?.packageName
+        RootProbe(candidates, selected, ksuDir, staged)
+    }
+
+    private suspend fun resolveDaemon(provider: RootProvider, packageName: String): String? {
+        val apk = sh("pm path '$packageName' | sed 's/^package://'")
+            .lineSequence().firstOrNull().orEmpty().trim()
+        val base = apk.substringBeforeLast('/')
+        val candidates = provider.daemonLibs.flatMap { lib ->
+            listOf("$base/lib/arm64/$lib", "$base/lib/arm64-v8a/$lib", "$base/lib/$lib")
+        } + provider.daemonFallbacks
+        return candidates.firstOrNull { executable(it) }
+    }
+
+    private suspend fun executable(path: String): Boolean =
+        sh("test -x '$path' && echo yes || echo no").trim() == "yes"
+
+    private suspend fun sh(command: String): String = withContext(Dispatchers.IO) {
+        runCatching {
+            val process = ShizukuProcess.newProcess(arrayOf("sh", "-c", command), null, null)
+            val output = process.inputStream.bufferedReader().use { it.readText() }
+            process.waitFor()
+            output
+        }.getOrDefault("")
+    }
+}

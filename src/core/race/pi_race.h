@@ -72,6 +72,11 @@ namespace lsprivilege::race {
         std::atomic<int32_t> owner_stop;
         std::atomic<int32_t> route_done;
         std::atomic<int32_t> waiter_tid;
+        /* Runtime task_struct of the blocked waiter thread. Written once by
+         * waiter_thread() before waiter_ready; read by the TCP route when it
+         * writes the on-stack waiter's task field. Zero means unresolved and
+         * the route must fail closed instead of using a static address. */
+        std::atomic<uintptr_t> waiter_task;
         std::atomic<int32_t> consumer_go;
         std::atomic<int32_t> consumer_stop;
         std::atomic<int32_t> consumer_calls;

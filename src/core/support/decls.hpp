@@ -28,6 +28,8 @@ namespace lsprivilege::support {
 
     long sched_setattr_tid(int32_t tid, int32_t nice_value);
 
+    long setpriority_tid(int32_t tid, int32_t nice_value);
+
     void put64(unsigned char *p, size_t off, uint64_t value);
 
     void put32(unsigned char *p, size_t off, uint32_t value);

@@ -18,6 +18,21 @@ Shizuku 以 shell 用户身份执行攻击，而 shell 没有 seccomp 过滤，�
 未标记的固件不会自动打开该开关，但**任何设备都可以手动开启**：通过 Shizuku 执行同样会跳过
 W3 seccomp bypass，即使并非必需，也能节省时间。
 
+## 漏洞利用后端
+
+LSPrivilege+（PoC Hub）内置多个互相独立的漏洞利用后端。支持情况是**按后端**区分的，
+不是设备只用一个属性就能概括。下面的 profile 表只覆盖 futex-PI 后端
+（CVE-2026-43499），不是 App 能取得 root 的完整设备列表。
+
+| 后端 | 目标证据 | 状态 |
+|---|---|---|
+| CVE-2026-98260 — POSIX CPU timer UAF | iQOO Z10x V2445A（`PD2445`，MT6878），`uname -r = 6.1.145-android14-11-gfa939bde48aa`，Android 15 | **可用。** 内置 `timer-z10x` 程序可拿到 uid 0 并 late-load KernelSU，不需要 HOCON profile。 |
+| CVE-2026-43499 — GhostLock futex-PI UAF | 下表列出的内核 | 由 profile 驱动，要求 `uname -r` 精确匹配。 |
+| CVE-2026-64560 — sysctl fanout | 已有 iQOO Z10x 移植 | 实验性。六次冷机均以 `BOOTID_WRITE_MISS` 结束，未取得 root；仅建议使用 `preflight`。 |
+
+因此，某个内核没有出现在 futex-PI 表里，**不代表**它不受支持：它可能由 POSIX timer
+后端覆盖。请在 LSPrivilege+ 的 PoC 列表里选择对应的 `Exploit + Root` 动作。
+
 按内核版本号（主版本.次版本.修订号）从小到大排好了。版本号相同的行保持原来的先后顺序。原表只有两行位置不对，已经挪好：
 - `6.1.134` 原来排在 `6.1.115` 前面，现在挪到 `6.1.118` 之后。
 - `6.1.138-...g51f8c580613d` 原来夹在 `6.1.145` 中间，现在挪回其他 `6.1.138` 的后面。

@@ -21,6 +21,23 @@ Rows without the marker don't turn the switch on automatically, but **you can
 enable it manually on any device**. Running via Shizuku skips the W3 seccomp
 bypass there as well, so it saves time even where it isn't required.
 
+## Exploit backends
+
+LSPrivilege+ (PoC Hub) ships multiple independent exploit backends. Support is
+**per backend**, not a single property of the device. The profile table below
+covers only the futex-PI backend (CVE-2026-43499). It is not the complete list
+of devices that can gain root with the app.
+
+| Backend | Target evidence | Status |
+|---|---|---|
+| CVE-2026-98260 — POSIX CPU timer UAF | iQOO Z10x V2445A (`PD2445`, MT6878), `uname -r = 6.1.145-android14-11-gfa939bde48aa`, Android 15 | **Working.** Built-in `timer-z10x` payload gives uid 0 and late-loads KernelSU. No HOCON profile is needed. |
+| CVE-2026-43499 — GhostLock futex-PI UAF | Kernels listed in the table below | Profile-driven; requires an exact `uname -r` match. |
+| CVE-2026-64560 — sysctl fanout | iQOO Z10x port exists | Experimental. Six cold boots ended in `BOOTID_WRITE_MISS`; no root. Use `preflight` only. |
+
+A kernel missing from the futex-PI table is therefore **not** unsupported: it
+may still be covered by the POSIX timer backend. Check the PoC list in
+LSPrivilege+ and run the matching `Exploit + Root` action.
+
 Sorted by kernel version (major.minor.patch), ascending. Rows with the same version keep their original relative order. Only two rows were out of place, and they have been moved:
 - `6.1.134` used to come before `6.1.115`; it now comes after `6.1.118`.
 - `6.1.138-...g51f8c580613d` used to sit in the middle of the `6.1.145` rows; it is back after the other `6.1.138` rows.
