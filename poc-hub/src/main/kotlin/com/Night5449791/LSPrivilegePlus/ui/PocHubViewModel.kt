@@ -3,11 +3,13 @@ package com.Night5449791.LSPrivilegePlus.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import com.Night5449791.LSPrivilegePlus.BuildConfig
+import com.Night5449791.LSPrivilegePlus.autojail.AutoJailbreak
 import com.Night5449791.LSPrivilegePlus.data.PoC
 import com.Night5449791.LSPrivilegePlus.data.ShellPaths
 import com.Night5449791.LSPrivilegePlus.shell.RootProbe
@@ -24,6 +26,8 @@ data class UiState(
     val logs: List<String> = emptyList(),
     val results: Map<String, String> = emptyMap(),
     val update: UpdateChecker.Release? = null,
+    val autoJailEnabled: Boolean = false,
+    val autoJailStatus: String = "",
 )
 
 class PocHubViewModel(app: Application) : AndroidViewModel(app) {
@@ -36,6 +40,8 @@ class PocHubViewModel(app: Application) : AndroidViewModel(app) {
     private val deadListener = Shizuku.OnBinderDeadListener { refresh() }
     private val permissionListener = Shizuku.OnRequestPermissionResultListener { _, _ -> refresh() }
 
+    private var autoJailRunning = false
+
     init {
         runCatching {
             Shizuku.addBinderReceivedListenerSticky(binderListener)
@@ -44,9 +50,58 @@ class PocHubViewModel(app: Application) : AndroidViewModel(app) {
         }
         refresh()
         checkForUpdate()
+        maybeAutoJailbreak()
     }
 
-    fun refresh() = viewModelScope.launch {
+    fun setAutoJailEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(AutoJailbreak.KEY_ENABLED, enabled).apply()
+        _state.update { it.copy(autoJailEnabled = enabled) }
+        if (enabled) maybeAutoJailbreak(force = true)
+    }
+
+    /**
+     * Runs the exploit automatically once Shizuku is ready. Guarded by a
+     * once-per-boot marker so re-opening the app does not re-run it.
+     */
+    fun maybeAutoJailbreak(force: Boolean = false): Job = viewModelScope.launch {
+        val enabled = prefs.getBoolean(AutoJailbreak.KEY_ENABLED, false)
+        _state.update {
+            it.copy(
+                autoJailEnabled = enabled,
+                autoJailStatus = AutoJailbreak.status(getApplication()),
+            )
+        }
+        if (!enabled || autoJailRunning) return@launch
+        if (state.value.shizuku != ShizukuState.READY) return@launch
+        if (!force && AutoJailbreak.alreadyRanThisBoot(getApplication())) return@launch
+        val probe = state.value.root
+        if (!AutoJailbreak.isUsable(probe)) {
+            _state.update { it.copy(autoJailStatus = "failed: no usable root manager") }
+            return@launch
+        }
+        autoJailRunning = true
+        _state.update { it.copy(runningId = "auto", runningPreset = "exploit_root") }
+        val outcome = runCatching {
+            AutoJailbreak.run(
+                getApplication(),
+                runner,
+                onLog = ::append,
+                force = force,
+            )
+        }.getOrElse { AutoJailbreak.Outcome(false, "failed: ${it.message}") }
+        append("[hub] auto jailbreak: ${outcome.message}")
+        _state.update {
+            it.copy(
+                autoJailStatus = outcome.message,
+                runningId = null,
+                runningPreset = null,
+            )
+        }
+        autoJailRunning = false
+        refresh()
+    }
+
+    fun refresh(): Job = viewModelScope.launch {
         val shizuku = runner.state()
         val selected = prefs.getString(KEY_MANAGER, "").orEmpty().ifBlank { null }
         val probe = if (shizuku == ShizukuState.READY) runner.probe(selected) else null
@@ -54,6 +109,7 @@ class PocHubViewModel(app: Application) : AndroidViewModel(app) {
         // launch root through it without extra user interaction.
         probe?.selected?.let { runner.stageManager(it) }
         _state.update { it.copy(shizuku = shizuku, root = probe) }
+        if (shizuku == ShizukuState.READY) maybeAutoJailbreak()
     }
 
     fun selectManager(packageName: String?) {

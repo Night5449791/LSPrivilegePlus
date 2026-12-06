@@ -74,6 +74,7 @@ import top.yukonga.miuix.kmp.icon.extended.Copy
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -89,6 +90,7 @@ fun PocHubApp(
     onSelectManager: (String?) -> Unit,
     onCheckUpdate: () -> Unit,
     onOpenUpdate: () -> Unit,
+    onAutoJailChanged: (Boolean) -> Unit,
     languageTag: String,
     onLanguageSelected: (String) -> Unit,
 ) {
@@ -190,6 +192,16 @@ fun PocHubApp(
                         title = stringResource(R.string.check_update_title),
                         summary = stringResource(R.string.check_update_summary),
                         onClick = onCheckUpdate,
+                    )
+                    SwitchPreference(
+                        checked = state.autoJailEnabled,
+                        onCheckedChange = onAutoJailChanged,
+                        title = stringResource(R.string.auto_jail_title),
+                        summary = if (state.autoJailStatus.isBlank()) {
+                            stringResource(R.string.auto_jail_summary)
+                        } else {
+                            stringResource(R.string.auto_jail_status, state.autoJailStatus)
+                        },
                     )
                 }
             }

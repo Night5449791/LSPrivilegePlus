@@ -20,8 +20,8 @@ android {
         minSdk = 31
         targetSdk = 37
         // Match upstream LSPrivilege 1.2 (git rev-list --count HEAD = 604).
-        versionCode = 605
-        versionName = "1.3.1"
+        versionCode = 606
+        versionName = "1.3.2"
     }
     buildFeatures {
         compose = true

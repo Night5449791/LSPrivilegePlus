@@ -52,4 +52,7 @@
     <string name="check_update_summary">从 GitHub Releases 查询是否有新版本</string>
     <string name="update_available_title">发现新版本：%1$s</string>
     <string name="update_available_summary">点击打开 Release 页面下载 APK。</string>
+    <string name="auto_jail_title">开机自动提权</string>
+    <string name="auto_jail_summary">设备开机且 Shizuku 就绪后自动执行「执行 + Root」</string>
+    <string name="auto_jail_status">状态：%1$s</string>
 </resources>

@@ -52,4 +52,7 @@
     <string name="check_update_summary">Query GitHub releases for a newer build</string>
     <string name="update_available_title">Update available: %1$s</string>
     <string name="update_available_summary">Tap to open the release page and download the APK.</string>
+    <string name="auto_jail_title">Auto jailbreak on boot</string>
+    <string name="auto_jail_summary">Run Exploit + Root once the device boots and Shizuku is ready</string>
+    <string name="auto_jail_status">Status: %1$s</string>
 </resources>

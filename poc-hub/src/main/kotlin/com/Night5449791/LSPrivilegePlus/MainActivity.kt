@@ -63,6 +63,7 @@ class MainActivity : ComponentActivity() {
                     onSelectManager = vm::selectManager,
                     onCheckUpdate = { vm.checkForUpdate(manual = true) },
                     onOpenUpdate = vm::openUpdate,
+                    onAutoJailChanged = vm::setAutoJailEnabled,
                     languageTag = languageTag,
                     onLanguageSelected = { tag ->
                         prefs.edit().putString(KEY_LOCALE, tag).apply()
