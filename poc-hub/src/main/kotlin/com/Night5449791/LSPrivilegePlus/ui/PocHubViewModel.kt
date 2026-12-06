@@ -72,13 +72,6 @@ class PocHubViewModel(app: Application) : AndroidViewModel(app) {
         runCatching {
             val binaryName = poc.binaryAsset.substringAfterLast('/')
             runner.installAsset(poc.binaryAsset, "${ShellPaths.BIN_DIR}/$binaryName")
-            poc.profileAssets.forEach { asset ->
-                runner.installAsset(
-                    asset,
-                    "${ShellPaths.PROFILE_DIR}/${asset.substringAfterLast('/')}",
-                    "0644",
-                )
-            }
             if (preset.writesManagerFiles) {
                 val manager = state.value.root?.selected
                     ?: error("No supported root manager detected")

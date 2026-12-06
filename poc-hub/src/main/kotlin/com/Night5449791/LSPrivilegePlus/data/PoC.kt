@@ -10,8 +10,6 @@ data class PoC(
     val risk: Risk,
     val binaryAsset: String,
     val presets: List<Preset>,
-    val profileAssets: List<String> = emptyList(),
-    val needsKernelSu: Boolean = false,
     val finishMarker: String? = null,
     val note: String = "",
 ) {

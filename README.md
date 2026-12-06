@@ -2,7 +2,7 @@
 
 [中文](README_ZH.md)
 
-LSPrivilege is a modular Android kernel privilege-escalation app for gaining temporary root on supported kernels and loading root managers such as KernelSU or APatch. LSPrivilege+ (PoC Hub) ships several backends: CVE-2026-98260 (POSIX CPU timer), CVE-2026-43499 (GhostLock futex-PI), and CVE-2026-64560 (sysctl fanout). Support is per backend; see the [supported devices](docs/kernel_profiles/SUPPORTED_DEVICES.md) for current evidence.
+LSPrivilege is a modular Android kernel privilege-escalation app for gaining temporary root on supported kernels and loading root managers such as KernelSU or APatch. LSPrivilege+ (PoC Hub) ships CVE-2026-98260 (POSIX CPU timer), verified on iQOO Z10x `6.1.145-android14-11-gfa939bde48aa`; see the [supported devices](docs/kernel_profiles/SUPPORTED_DEVICES.md) for current evidence.
 
 ## KernelSU within 30s
 

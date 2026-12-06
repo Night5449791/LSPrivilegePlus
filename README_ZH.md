@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-LSPrivilege 是一款面向 Android 的模块化内核临时提权工具，用于在支持的内核上获取临时 root 并加载 KernelSU、APatch 等 root 管理器。LSPrivilege+（PoC Hub）内置多个后端：CVE-2026-98260（POSIX CPU timer）、CVE-2026-43499（GhostLock futex-PI）和 CVE-2026-64560（sysctl fanout）。支持情况按后端区分，当前证据见[支持的设备](docs/kernel_profiles/SUPPORTED_DEVICES_ZH.md)。
+LSPrivilege 是一款面向 Android 的模块化内核临时提权工具，用于在支持的内核上获取临时 root 并加载 KernelSU、APatch 等 root 管理器。LSPrivilege+（PoC Hub）内置 CVE-2026-98260（POSIX CPU timer），已在 iQOO Z10x `6.1.145-android14-11-gfa939bde48aa` 上验证；当前证据见[支持的设备](docs/kernel_profiles/SUPPORTED_DEVICES_ZH.md)。
 
 ## KernelSU within 30s
 
