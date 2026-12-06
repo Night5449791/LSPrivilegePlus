@@ -61,6 +61,8 @@ class MainActivity : ComponentActivity() {
                             ?.setPrimaryClip(ClipData.newPlainText("pochub-log", text))
                     },
                     onSelectManager = vm::selectManager,
+                    onCheckUpdate = { vm.checkForUpdate(manual = true) },
+                    onOpenUpdate = vm::openUpdate,
                     languageTag = languageTag,
                     onLanguageSelected = { tag ->
                         prefs.edit().putString(KEY_LOCALE, tag).apply()

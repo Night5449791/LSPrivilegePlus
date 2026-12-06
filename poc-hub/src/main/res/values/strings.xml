@@ -48,4 +48,8 @@
     <string name="language_system">Follow system</string>
     <string name="language_english">English</string>
     <string name="language_chinese">简体中文</string>
+    <string name="check_update_title">Check for updates</string>
+    <string name="check_update_summary">Query GitHub releases for a newer build</string>
+    <string name="update_available_title">Update available: %1$s</string>
+    <string name="update_available_summary">Tap to open the release page and download the APK.</string>
 </resources>

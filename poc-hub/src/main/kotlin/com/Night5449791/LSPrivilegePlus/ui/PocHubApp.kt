@@ -87,6 +87,8 @@ fun PocHubApp(
     onRun: (PoC, PoC.Preset) -> Unit,
     onCopyLogs: (String) -> Unit,
     onSelectManager: (String?) -> Unit,
+    onCheckUpdate: () -> Unit,
+    onOpenUpdate: () -> Unit,
     languageTag: String,
     onLanguageSelected: (String) -> Unit,
 ) {
@@ -126,6 +128,32 @@ fun PocHubApp(
             item(key = "device") {
                 DeviceInfoCard(state = state, modifier = Modifier.fillMaxWidth())
             }
+            state.update?.let { release ->
+                item(key = "update") {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        insideMargin = PaddingValues(16.dp),
+                        colors = CardDefaults.defaultColors(
+                            color = MiuixTheme.colorScheme.tertiaryContainer,
+                            contentColor = MiuixTheme.colorScheme.onTertiaryContainer,
+                        ),
+                        onClick = onOpenUpdate,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.update_available_title, release.tag),
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MiuixTheme.colorScheme.onTertiaryContainer,
+                        )
+                        Text(
+                            text = stringResource(R.string.update_available_summary),
+                            modifier = Modifier.padding(top = 4.dp),
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onTertiaryContainer,
+                        )
+                    }
+                }
+            }
             item(key = "controls") {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     ArrowPreference(
@@ -157,6 +185,11 @@ fun PocHubApp(
                             else -> stringResource(R.string.language_system)
                         },
                         onClick = { languagePickerVisible = true },
+                    )
+                    ArrowPreference(
+                        title = stringResource(R.string.check_update_title),
+                        summary = stringResource(R.string.check_update_summary),
+                        onClick = onCheckUpdate,
                     )
                 }
             }

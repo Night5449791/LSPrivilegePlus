@@ -7,11 +7,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.Night5449791.LSPrivilegePlus.BuildConfig
 import com.Night5449791.LSPrivilegePlus.data.PoC
 import com.Night5449791.LSPrivilegePlus.data.ShellPaths
 import com.Night5449791.LSPrivilegePlus.shell.RootProbe
 import com.Night5449791.LSPrivilegePlus.shell.ShellRunner
 import com.Night5449791.LSPrivilegePlus.shell.ShizukuState
+import com.Night5449791.LSPrivilegePlus.update.UpdateChecker
 import rikka.shizuku.Shizuku
 
 data class UiState(
@@ -21,6 +23,7 @@ data class UiState(
     val runningPreset: String? = null,
     val logs: List<String> = emptyList(),
     val results: Map<String, String> = emptyMap(),
+    val update: UpdateChecker.Release? = null,
 )
 
 class PocHubViewModel(app: Application) : AndroidViewModel(app) {
@@ -40,6 +43,7 @@ class PocHubViewModel(app: Application) : AndroidViewModel(app) {
             Shizuku.addRequestPermissionResultListener(permissionListener)
         }
         refresh()
+        checkForUpdate()
     }
 
     fun refresh() = viewModelScope.launch {
@@ -55,6 +59,34 @@ class PocHubViewModel(app: Application) : AndroidViewModel(app) {
     fun selectManager(packageName: String?) {
         prefs.edit().putString(KEY_MANAGER, packageName.orEmpty()).apply()
         refresh()
+    }
+
+    /** Check GitHub releases; `manual` logs the outcome for a user-triggered check. */
+    fun checkForUpdate(manual: Boolean = false) = viewModelScope.launch {
+        val release = UpdateChecker.latest()
+        if (release == null) {
+            if (manual) append("[hub] update check failed")
+            return@launch
+        }
+        val newer = UpdateChecker.isNewer(
+            release.version,
+            UpdateChecker.parseVersion(BuildConfig.VERSION_NAME),
+        )
+        if (manual) {
+            append(
+                if (newer) {
+                    "[hub] update available: ${release.tag}"
+                } else {
+                    "[hub] up to date (${BuildConfig.VERSION_NAME})"
+                },
+            )
+        }
+        _state.update { it.copy(update = if (newer) release else null) }
+    }
+
+    fun openUpdate() {
+        val release = state.value.update ?: return
+        UpdateChecker.openRelease(getApplication(), release)
     }
 
     fun requestPermission() = runner.requestPermission()
