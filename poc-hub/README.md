@@ -4,11 +4,16 @@ An Android module in `UniversalTempRoot` that lists multiple kernel CVE PoCs and
 them as shell (uid 2000) through Shizuku. It does not modify the existing `app`
 module.
 
+> **Only for iQOO Z10x (`6.1.145-android14-11-gfa939bde48aa`).** The CVE-2026-98260
+> POSIX CPU timer PoC is kernel-specific (timer structure layout, offsets, and timing
+> are built for that exact kernel), so LSPrivilege+ does not work on other devices or
+> kernels.
+
 ## Included PoCs
 
 | CVE | Status | Notes |
 |---|---|---|
-| CVE-2026-98260 | Working on iQOO Z10x `6.1.145-android14-11-gfa939bde48aa` | POSIX CPU timer UAF. `default`/`verify` gives uid 0 shell; `fake` writes `su_manager_pkg` + `ksud_path`, clears vr.ko tags, and late-loads KernelSU. `ids` is a no-UAF diagnostic. |
+| CVE-2026-98260 | Working on iQOO Z10x `6.1.145-android14-11-gfa939bde48aa` only | POSIX CPU timer UAF; kernel-specific timer layout/offsets/timing, so not portable to other devices or kernels. `default`/`verify` gives uid 0 shell; `fake` writes `su_manager_pkg` + `ksud_path`, clears vr.ko tags, and late-loads KernelSU. `ids` is a no-UAF diagnostic. |
 | CVE-2026-43499 | Device/profile dependent | GhostLock futex-PI UAF via LSPrivilege native. Requires an exact `uname -r` PRIV1 profile. Two profiles are bundled. |
 
 ## Safety

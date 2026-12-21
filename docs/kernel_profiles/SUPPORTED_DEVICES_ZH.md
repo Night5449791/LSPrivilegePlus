@@ -24,6 +24,10 @@ LSPrivilege+（PoC Hub）只内置一个后端：CVE-2026-98260（POSIX CPU time
 下面的 profile 表属于 LSPrivilege 主 App 的 futex-PI 后端（CVE-2026-43499），
 不代表 LSPrivilege+ 的支持范围。
 
+**LSPrivilege+ 仅适用于下表列出的 iQOO Z10x。** 其 POSIX CPU timer PoC 与内核强相关：
+timer 结构布局、偏移和时序都是为该特定内核（`6.1.145-android14-11-gfa939bde48aa`）
+构建的，无法在其他机型或内核版本上运行。
+
 | 后端 | 目标证据 | 状态 |
 |---|---|---|
 | CVE-2026-98260 — POSIX CPU timer UAF | iQOO Z10x V2445A（`PD2445`，MT6878），`uname -r = 6.1.145-android14-11-gfa939bde48aa`，Android 15 | **可用。** 内置 `timer-z10x` 程序可拿到 uid 0 并 late-load KernelSU，不需要 HOCON profile。 |
