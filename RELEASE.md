@@ -1,17 +1,19 @@
 # LSPrivilege+ release workflow
 
 Pushing a tag matching `v*` runs `.github/workflows/release.yml`, builds
-`:poc-hub:assembleRelease` with the project's release keystore, verifies the APK
-signature, uploads the APK as a workflow artifact and publishes a GitHub
-Release with the APK attached. `workflow_dispatch` builds and uploads an
-artifact without creating a release.
+`:poc-hub:assembleRelease` with the project's unified Android signing keystore,
+verifies the APK signature, uploads the APK as a workflow artifact and
+publishes a GitHub Release with the APK attached. `workflow_dispatch` builds
+and uploads an artifact without creating a release.
 
-Required repository secrets:
+Required repository secrets (GitHub Actions secrets; never public):
 
-- `LSPLUS_KEYSTORE_BASE64` — base64 of the PKCS12 release keystore.
-- `LSPLUS_KEY_ALIAS` — key alias (`lspplus`).
-- `LSPLUS_STORE_PASSWORD` — store password.
-- `LSPLUS_KEY_PASSWORD` — key password.
+- `ANDROID_KEYSTORE_BASE64` — base64 of the unified PKCS12 keystore.
+- `ANDROID_KEY_ALIAS` — key alias (`night5449791`).
+- `ANDROID_KEYSTORE_PASSWORD` — store password.
+- `ANDROID_KEY_PASSWORD` — key password.
 
-The keystore and passwords are kept only in the private `ZeroTen15378/Private`
-LFS repository (`signing/`); they are never committed to source.
+The keystore and passwords are kept only in GitHub Actions secrets and outside
+the repository; they are never committed to source or uploaded as artifacts.
+Workflows decode the keystore to `$RUNNER_TEMP`, restrict signing to trusted
+events, and remove the decoded file after the build.
