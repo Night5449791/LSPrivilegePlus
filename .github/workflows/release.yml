@@ -36,20 +36,22 @@ jobs:
       - name: Write local.properties
         run: echo "sdk.dir=$ANDROID_HOME" > local.properties
 
-      - name: Decode release keystore
+      - name: Decode unified Android signing keystore
         env:
-          KEYSTORE_BASE64: ${{ secrets.LSPLUS_KEYSTORE_BASE64 }}
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
-          mkdir -p signing
-          printf '%s' "$KEYSTORE_BASE64" | base64 -d > signing/release.jks
-          test -s signing/release.jks
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/nebelnight.p12"
+            chmod 600 "$RUNNER_TEMP/nebelnight.p12"
+            test -s "$RUNNER_TEMP/nebelnight.p12"
+          fi
 
       - name: Build signed release APK
         env:
-          LSPLUS_KEYSTORE: ${{ github.workspace }}/signing/release.jks
-          LSPLUS_KEY_ALIAS: ${{ secrets.LSPLUS_KEY_ALIAS }}
-          LSPLUS_STORE_PASSWORD: ${{ secrets.LSPLUS_STORE_PASSWORD }}
-          LSPLUS_KEY_PASSWORD: ${{ secrets.LSPLUS_KEY_PASSWORD }}
+          LSPLUS_KEYSTORE: ${{ runner.temp }}/nebelnight.p12
+          LSPLUS_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          LSPLUS_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          LSPLUS_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew :poc-hub:assembleRelease --no-daemon
 
       - name: Verify signature and stage artifact
@@ -73,3 +75,7 @@ jobs:
         with:
           files: dist/*.apk
           generate_release_notes: true
+
+      - name: Remove decoded signing keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/nebelnight.p12"

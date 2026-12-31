@@ -37,10 +37,11 @@ android {
     }
     signingConfigs {
         create("release") {
-            // Secrets come from the private LFS repo's signing/*.env file.
+            // Injected by CI from the repository's unified Android signing secrets.
             storeFile = providers.environmentVariable("LSPLUS_KEYSTORE").orNull?.let(::file)
+            storeType = "PKCS12"
             storePassword = providers.environmentVariable("LSPLUS_STORE_PASSWORD").orNull
-            keyAlias = providers.environmentVariable("LSPLUS_KEY_ALIAS").orNull ?: "lspplus"
+            keyAlias = providers.environmentVariable("LSPLUS_KEY_ALIAS").orNull ?: "night5449791"
             keyPassword = providers.environmentVariable("LSPLUS_KEY_PASSWORD").orNull
         }
     }
